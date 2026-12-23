@@ -1,0 +1,19 @@
+{
+  "publicBaseUrl": "https://qr.skilli.in",
+  "links": {
+    "main": {
+      "label": "Main Printed QR",
+      "mode": "single",
+      "target": "https://www.google.com",
+      "targets": [
+        "https://www.google.com",
+        "https://www.youtube.com",
+        "https://github.com"
+      ],
+      "nextIndex": 0,
+      "scans": 0,
+      "lastScanAt": null,
+      "lastTarget": null
+    }
+  }
+}

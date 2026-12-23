@@ -1,0 +1,16 @@
+{
+  "name": "dynamic-qr-redirect",
+  "version": "1.0.0",
+  "description": "Static printable QR code with dynamic backend-controlled redirect URLs (single, rotate, random modes).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "generate-qr": "node generate-qr.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic QR Control Panel</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162032;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 60px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .warning-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .field {
+      flex: 1;
+      min-width: 210px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.93rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+
+    button, .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active, .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border-color: var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 240px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .qr-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .qr-box img {
+      width: 100%;
+      max-width: 210px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .qr-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .slug-badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .fixed-url {
+      font-family: ui-monospace, monospace;
+      font-size: 0.84rem;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      word-break: break-all;
+      color: #bae6fd;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stats {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 50;
+    }
+
+    .toast.show { display: block; }
+    .toast.ok { border-color: var(--ok); color: #bbf7d0; }
+    .toast.err { border-color: var(--danger); color: #fecaca; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Dynamic QR Control Panel</h1>
+        <p class="subtitle">QR code ek baar print karo — uske piche ka link kabhi bhi change karo.</p>
+      </div>
+      <button id="refreshBtn" class="btn-secondary btn-sm" type="button">Refresh</button>
+    </header>
+
+    <div id="authCard" class="card hidden">
+      <div class="card-title" style="margin-bottom:10px;">Admin Key Required</div>
+      <div class="row">
+        <div class="field" style="margin-bottom:0;">
+          <label for="adminKeyInput">ADMIN_KEY</label>
+          <input id="adminKeyInput" type="password" placeholder="Enter your server ADMIN_KEY" />
+        </div>
+        <button id="loginBtn" class="btn-primary" type="button">Unlock</button>
+      </div>
+    </div>
+
+    <div id="appArea" class="hidden">
+      <div id="localhostWarning" class="warning-banner hidden">
+        <strong>Print karne se pehle dhyan do:</strong> Abhi QR URL me <code>localhost</code> / local IP dikh raha hai.
+        Print karne se pehle server ko live domain (Render/Railway/VPS) pe deploy karke neeche <strong>Public Base URL</strong> save karo.
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="field" style="margin-bottom:0;">
+            <label for="publicBaseUrl">Public Base URL (optional, e.g. https://mera-qr.onrender.com)</label>
+            <input id="publicBaseUrl" type="url" placeholder="https://mera-qr.onrender.com" />
+          </div>
+          <button id="saveBaseUrlBtn" class="btn-primary" type="button">Save Base URL</button>
+        </div>
+      </div>
+
+      <div id="linksContainer"></div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px;">Add New Printed QR Slug</div>
+        <div class="row">
+          <div class="field">
+            <label for="newSlug">Slug (URL path)</label>
+            <input id="newSlug" type="text" placeholder="e.g. menu, offer, insta" />
+          </div>
+          <div class="field">
+            <label for="newLabel">Name / Label</label>
+            <input id="newLabel" type="text" placeholder="e.g. Shop Counter QR" />
+          </div>
+          <div class="field">
+            <label for="newTarget">Initial Target URL</label>
+            <input id="newTarget" type="url" placeholder="https://example.com" />
+          </div>
+          <button id="addSlugBtn" class="btn-primary" type="button" style="margin-bottom:12px;">+ Create QR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      adminKey: sessionStorage.getItem("dynamic_qr_admin_key") || "",
+      config: null
+    };
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(msg, type = "ok") {
+      toastEl.textContent = msg;
+      toastEl.className = `toast show ${type}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.className = "toast";
+      }, 3200);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (state.adminKey) {
+        headers["x-admin-key"] = state.adminKey;
+      }
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `Request failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function activeBaseUrl() {
+      const cfg = state.config || {};
+      return (cfg.publicBaseUrl || cfg.detectedBaseUrl || window.location.origin).replace(/\/+$/, "");
+    }
+
+    function isLocalUrl(url) {
+      return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(url);
+    }
+
+    function buildRedirectUrl(slug) {
+      const base = activeBaseUrl();
+      return slug === "main" ? `${base}/go` : `${base}/go/${encodeURIComponent(slug)}`;
+    }
+
+    function qrApiUrl(targetUrl, format, download, name) {
+      const params = new URLSearchParams({ url: targetUrl, format });
+      if (download) params.set("download", "1");
+      if (name) params.set("name", name);
+      return `/api/qr?${params.toString()}`;
+    }
+
+    function createEl(tag, attrs = {}, text = "") {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "className") el.className = v;
+        else if (k === "value") el.value = v;
+        else el.setAttribute(k, v);
+      }
+      if (text) el.textContent = text;
+      return el;
+    }
+
+    function renderLinks() {
+      const container = document.getElementById("linksContainer");
+      container.innerHTML = "";
+
+      const base = activeBaseUrl();
+      document.getElementById("publicBaseUrl").value = state.config.publicBaseUrl || "";
+      document.getElementById("localhostWarning").classList.toggle("hidden", !isLocalUrl(base));
+
+      const entries = Object.entries(state.config.links || {});
+      entries.sort(([a], [b]) => (a === "main" ? -1 : b === "main" ? 1 : a.localeCompare(b)));
+
+      for (const [slug, entry] of entries) {
+        const fixedUrl = buildRedirectUrl(slug);
+        const card = createEl("div", { className: "card" });
+
+        // Header
+        const head = createEl("div", { className: "card-head" });
+        const titleWrap = createEl("div", { className: "card-title" });
+        titleWrap.appendChild(createEl("span", {}, entry.label || slug));
+        titleWrap.appendChild(createEl("span", { className: "slug-badge" }, slug === "main" ? "/go" : `/go/${slug}`));
+        head.appendChild(titleWrap);
+
+        const headBtns = createEl("div", { style: "display:flex; gap:8px; flex-wrap:wrap;" });
+        const testLink = createEl("a", {
+          href: fixedUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          className: "btn btn-secondary btn-sm"
+        }, "Test Redirect");
+        headBtns.appendChild(testLink);
+
+        const resetBtn = createEl("button", { type: "button", className: "btn-secondary btn-sm" }, "Reset Stats");
+        resetBtn.addEventListener("click", async () => {
+          try {
+            await apiFetch(`/api/links/${encodeURIComponent(slug)}/reset`, { method: "POST" });
+            showToast(`Stats reset for ${slug}`);
+            await loadConfig();
+          } catch (e) {
+            showToast(e.message, "err");
+          }
+        });
+        headBtns.appendChild(resetBtn);
+
+        if (slug !== "main") {
+          const delBtn = createEl("button", { type: "button", className: "btn-danger btn-sm" }, "Delete");
+          delBtn.addEventListener("click", async () => {
+            if (!confirm(`Delete QR slug "${slug}"? Printed QRs pointing to it will stop working.`)) return;
+            try {
+              await apiFetch(`/api/links/${encodeURIComponent(slug)}`, { method: "DELETE" });
+              showToast(`Deleted ${slug}`);
+              await loadConfig();
+            } catch (e) {
+              showToast(e.message, "err");
+            }
+          });
+          headBtns.appendChild(delBtn);
+        }
+
+        head.appendChild(headBtns);
+        card.appendChild(head);
+
+        // Fixed URL bar
+        const fixedBar = createEl("div", { className: "fixed-url" });
+        fixedBar.appendChild(createEl("span", {}, `Printed QR URL: ${fixedUrl}`));
+        const copyBtn = createEl("button", { type: "button", className: "btn-secondary btn-sm" }, "Copy URL");
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(fixedUrl);
+            showToast("Fixed QR URL copied!");
+          } catch (_) {
+            showToast("Copy failed, please select manually.", "err");
+          }
+        });
+        fixedBar.appendChild(copyBtn);
+        card.appendChild(fixedBar);
+
+        // Grid: form + QR preview
+        const grid = createEl("div", { className: "grid" });
+        const formCol = createEl("div");
+
+        const labelField = createEl("div", { className: "field" });
+        labelField.appendChild(createEl("label", {}, "Label"));
+        const labelInput = createEl("input", { type: "text", value: entry.label || slug });
+        labelField.appendChild(labelInput);
+        formCol.appendChild(labelField);
+
+        const modeField = createEl("div", { className: "field" });
+        modeField.appendChild(createEl("label", {}, "Redirect Mode"));
+        const modeSelect = createEl("select");
+        [
+          ["single", "Single URL (Ek hi link, kabhi bhi change karo)"],
+          ["rotate", "Rotate List (Har scan pe agla link: 1 -> 2 -> 3)"],
+          ["random", "Random List (Har scan pe random link)"]
+        ].forEach(([val, txt]) => {
+          const opt = createEl("option", { value: val }, txt);
+          if (entry.mode === val) opt.selected = true;
+          modeSelect.appendChild(opt);
+        });
+        modeField.appendChild(modeSelect);
+        formCol.appendChild(modeField);
+
+        const singleField = createEl("div", { className: "field" });
+        singleField.appendChild(createEl("label", {}, "Active Target URL"));
+        const targetInput = createEl("input", {
+          type: "url",
+          value: entry.target || "",
+          placeholder: "https://example.com"
+        });
+        singleField.appendChild(targetInput);
+        formCol.appendChild(singleField);
+
+        const listField = createEl("div", { className: "field" });
+        listField.appendChild(createEl("label", {}, "Rotation / Random URL List (ek line me ek URL)"));
+        const targetsTextarea = createEl("textarea", {
+          placeholder: "https://link1.com\nhttps://link2.com\nhttps://link3.com"
+        });
+        targetsTextarea.value = Array.isArray(entry.targets) ? entry.targets.join("\n") : "";
+        listField.appendChild(targetsTextarea);
+        formCol.appendChild(listField);
+
+        function syncModeVisibility() {
+          const isSingle = modeSelect.value === "single";
+          singleField.classList.toggle("hidden", !isSingle);
+          listField.classList.toggle("hidden", isSingle);
+        }
+        modeSelect.addEventListener("change", syncModeVisibility);
+        syncModeVisibility();
+
+        const saveBtn = createEl("button", { type: "button", className: "btn-primary" }, "Save Changes (QR Same Rahega)");
+        saveBtn.addEventListener("click", async () => {
+          try {
+            const payload = {
+              label: labelInput.value.trim(),
+              mode: modeSelect.value,
+              target: targetInput.value.trim(),
+              targets: targetsTextarea.value
+                .split(/\r?\n/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+            };
+            await apiFetch(`/api/links/${encodeURIComponent(slug)}`, {
+              method: "POST",
+              body: JSON.stringify(payload)
+            });
+            showToast(`Updated "${slug}"! QR same rahega.`);
+            await loadConfig();
+          } catch (e) {
+            showToast(e.message, "err");
+          }
+        });
+        formCol.appendChild(saveBtn);
+
+        const stats = createEl("div", { className: "stats" });
+        stats.appendChild(createEl("span", {}, `Total Scans: ${entry.scans || 0}`));
+        if (entry.mode === "rotate" && Array.isArray(entry.targets) && entry.targets.length > 0) {
+          stats.appendChild(
+            createEl("span", {}, `Next Index: ${(entry.nextIndex || 0) + 1} / ${entry.targets.length}`)
+          );
+        }
+        if (entry.lastTarget) {
+          stats.appendChild(createEl("span", {}, `Last Sent To: ${entry.lastTarget}`));
+        }
+        if (entry.lastScanAt) {
+          stats.appendChild(createEl("span", {}, `Last Scan: ${new Date(entry.lastScanAt).toLocaleString()}`));
+        }
+        formCol.appendChild(stats);
+
+        // QR Column
+        const qrCol = createEl("div");
+        const qrBox = createEl("div", { className: "qr-box" });
+        qrBox.appendChild(createEl("img", {
+          src: qrApiUrl(fixedUrl, "svg", false, slug),
+          alt: `QR code for ${slug}`
+        }));
+        qrCol.appendChild(qrBox);
+
+        const qrActions = createEl("div", { className: "qr-actions" });
+        qrActions.appendChild(createEl("a", {
+          href: qrApiUrl(fixedUrl, "svg", true, `qr-${slug}`),
+          className: "btn btn-secondary btn-sm"
+        }, "Download SVG"));
+        qrActions.appendChild(createEl("a", {
+          href: qrApiUrl(fixedUrl, "png", true, `qr-${slug}`),
+          className: "btn btn-secondary btn-sm"
+        }, "Download PNG"));
+        qrCol.appendChild(qrActions);
+
+        grid.appendChild(formCol);
+        grid.appendChild(qrCol);
+        card.appendChild(grid);
+        container.appendChild(card);
+      }
+    }
+
+    async function loadConfig() {
+      try {
+        const data = await apiFetch("/api/config");
+        state.config = data;
+        document.getElementById("authCard").classList.add("hidden");
+        document.getElementById("appArea").classList.remove("hidden");
+        renderLinks();
+      } catch (err) {
+        if (err.status === 401) {
+          document.getElementById("authCard").classList.remove("hidden");
+          document.getElementById("appArea").classList.add("hidden");
+        } else {
+          showToast(err.message, "err");
+        }
+      }
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      state.adminKey = document.getElementById("adminKeyInput").value;
+      sessionStorage.setItem("dynamic_qr_admin_key", state.adminKey);
+      await loadConfig();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadConfig);
+
+    document.getElementById("saveBaseUrlBtn").addEventListener("click", async () => {
+      try {
+        const publicBaseUrl = document.getElementById("publicBaseUrl").value.trim();
+        await apiFetch("/api/settings", {
+          method: "POST",
+          body: JSON.stringify({ publicBaseUrl })
+        });
+        showToast("Public Base URL saved!");
+        await loadConfig();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+
+    document.getElementById("addSlugBtn").addEventListener("click", async () => {
+      try {
+        const slug = document.getElementById("newSlug").value.trim();
+        const label = document.getElementById("newLabel").value.trim();
+        const target = document.getElementById("newTarget").value.trim();
+        if (!slug) {
+          showToast("Slug is required (e.g. menu)", "err");
+          return;
+        }
+        await apiFetch(`/api/links/${encodeURIComponent(slug)}`, {
+          method: "POST",
+          body: JSON.stringify({
+            label: label || slug,
+            mode: "single",
+            target,
+            targets: target ? [target] : []
+          })
+        });
+        document.getElementById("newSlug").value = "";
+        document.getElementById("newLabel").value = "";
+        document.getElementById("newTarget").value = "";
+        showToast(`Created QR slug "${slug}"!`);
+        await loadConfig();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
